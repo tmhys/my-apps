@@ -26,7 +26,7 @@ Muse（頭・記憶・検収）と Claude（手・実装専任）の受け渡し
 1. 試運転：次の実作業1件を、Issue 起票 → Claude 実装 → Muse 検収の流れで回してみる。
 2. Issue #17 筋トレ：Android アプリ版に統一し、Obsidian への送信漏れをなくす（2026-11-28 起票）
 3. Issue #18 habit-pwa を廃止し、習慣を日々アプリに一本化する（2026-11-28 起票、2026-12-01 に完全廃止へ変更）
-   - 作業中（2026-12-01）：my-apps の分（ポータルの依存を外す・技術士に中継の設定欄）は PR 済み。github_obsidian・habit-pwa・gas・workspace-rules の分は、my-apps の PR がマージされてから
+   - 作業中（2026-12-01）：5本の PR を出した。マージの順番は ① my-apps #22（ポータルの依存を外す・技術士に中継の設定欄）→ ② github_obsidian #79（転載をやめる）→ ③ habit-pwa #4（廃止の案内）。gas #23・workspace-rules #3 は説明だけなので順不同。全部入ったら、ユーザーが habit-pwa をアーカイブし、github_obsidian の Secrets `HABIT_MIRROR_TOKEN` を消す
    - 背景と決定事項は `tmhys/github_obsidian` の `仕組みの全体地図.md`（2026-11-28、ユーザー決定）
    - `tmhys/github_obsidian` の Actions は 11/25 から停止中。Obsidian に届くかの確認は復活後（12/1 見込み）
 
