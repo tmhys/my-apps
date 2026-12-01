@@ -1,10 +1,10 @@
 'use strict';
-/* 勉強の記録を Obsidian（tmhys/github_obsidian）に送り、習慣グリッドの「📘 技術士勉強」を立てる。
+/* 勉強の記録を Obsidian（tmhys/github_obsidian）に送り、習慣「📘 技術士勉強」を立てる。
  *
- * 送り先は habit-pwa と同じ habit-relay（tmhys/gas の GAS）。
- *   my-apps と habit-pwa はどちらも https://tmhys.github.io 配下なので localStorage を共有しており、
- *   習慣グリッドの⚙️で入れた中継URL・合言葉（habitRelayUrl / habitRelayToken）をそのまま使う。
- *   ここでは新しく何も保存しない（URL・合言葉をこのリポジトリに書かない方針も守れる）。
+ * 送り先は habit-relay（tmhys/gas の GAS）。中継URL・合言葉は端末の localStorage
+ *   （habitRelayUrl / habitRelayToken）に置く。前は習慣グリッド（habit-pwa）の⚙️で入れていたが、
+ *   habit-pwa の廃止（my-apps #18）で、技術士のトップ画面の「Obsidian への記録」で入れるようにした。
+ *   キーは同じなので、前に入れた値はそのまま使える（URL・合言葉をこのリポジトリに書かない方針も守れる）。
  *
  * 1) 記録（骨子1本・レッスン1回）は action:"gijutsushi" で送る。受け側の gijutsushi-log.yml が
  *    10_Gijutsushi/ と 05_Stream に書き、習慣も同じ workflow で立てる（習慣を別に送らない）。
@@ -13,11 +13,10 @@
  *    同じ id を送り直しても受け側が書き換えるので増えない。
  * 2) 中継役がまだ古い版（action:"gijutsushi" を知らない）ときは、習慣だけを1日1回送る。
  *    記録は outbox に残しておき、中継役を更新したあとで送る（古い版かどうかは1日1回見直す）。
- *    習慣グリッド側で既に付いている日（Tasker や手動）は、スナップショットを見て送らない。
+ *    同じ日に何度送っても、受け側（log_habit.py）が1日1件にまとめる。
  */
 (function () {
   var HABIT_ID = 'gijutsushi';
-  var SNAPSHOT_URL = 'https://tmhys.github.io/habit-pwa/data/habits.json';
   var K_STUDIED = 'gijutsushi:studied';
   var K_SENT = 'gijutsushi:habitSent';
   var K_OUTBOX = 'gijutsushi:outbox';
@@ -72,28 +71,6 @@
     }, function () { return 'retry'; });
   }
 
-  // 習慣グリッドのスナップショットに今日が既にあるか（取れなければ「無い」扱いで送る）
-  function alreadyInSnapshot(today) {
-    return fetch(SNAPSHOT_URL, { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        var h = d && (d.habits || []).find(function (x) { return x.id === HABIT_ID; });
-        return !!(h && (h.done || []).indexOf(today) >= 0);
-      })
-      .catch(function () { return false; });
-  }
-
-  // 習慣グリッドが送信済みとして表示に混ぜる（反映されたら向こうが消す）
-  function addPending(day) {
-    var list;
-    try { list = JSON.parse(get('habitPendingRecords') || '[]'); } catch (e) { list = []; }
-    if (!Array.isArray(list)) list = [];
-    if (!list.some(function (p) { return p.habit === HABIT_ID && p.ymd === day; })) {
-      list.push({ habit: HABIT_ID, ymd: day, sentAt: Date.now() });
-      set('habitPendingRecords', JSON.stringify(list));
-    }
-  }
-
   // 1) 記録を順に送る。戻り値: 送れた件数
   function flushRecords(url, token) {
     var today = ymd();
@@ -110,7 +87,6 @@
         setOutbox(outbox().filter(function (x) { return x.record.id !== item.record.id; }));
         var day = ymd(new Date(item.record.epoch * 1000));
         if (day === today) set(K_SENT, today); // 習慣は受け側で立つ
-        addPending(day);
         sent++;
         return next();
       }, function (err) {
@@ -131,14 +107,10 @@
   function flushHabit(url, token, quiet) {
     var today = ymd();
     if (get(K_STUDIED) !== today || get(K_SENT) === today) return Promise.resolve();
-    return alreadyInSnapshot(today).then(function (done) {
-      if (done) { set(K_SENT, today); return; }
-      return post(url, { token: token, habit: HABIT_ID, epoch: String(Math.floor(Date.now() / 1000)) }).then(function (r) {
-        if (r !== 'ok') throw new Error('通信できませんでした');
-        set(K_SENT, today);
-        addPending(today);
-        if (!quiet) toast('📘 習慣グリッドの「技術士勉強」に今日のチェックを付けました');
-      });
+    return post(url, { token: token, habit: HABIT_ID, epoch: String(Math.floor(Date.now() / 1000)) }).then(function (r) {
+      if (r !== 'ok') throw new Error('通信できませんでした');
+      set(K_SENT, today);
+      if (!quiet) toast('📘 習慣「技術士勉強」に今日のチェックを付けました');
     });
   }
 
@@ -149,7 +121,7 @@
     var pendingWork = outbox().length || (get(K_STUDIED) === ymd() && get(K_SENT) !== ymd());
     if (!pendingWork) return Promise.resolve();
     if (!url || !token) {
-      if (!quiet) toast('習慣グリッドの⚙️で記録の設定をすると、勉強の記録が Obsidian と習慣グリッドに自動で残ります');
+      if (!quiet) toast('技術士のトップ画面の「Obsidian への記録」を設定すると、勉強の記録が Obsidian に自動で残ります');
       return Promise.resolve();
     }
     sending = true;
@@ -179,7 +151,15 @@
     return flush(false);
   }
 
-  window.GijutsushiHabit = { markStudied: markStudied, flush: flush, outbox: outbox };
+  // 中継URL・合言葉（トップ画面の設定欄から使う）
+  function relay() { return { url: get('habitRelayUrl'), token: get('habitRelayToken') }; }
+  function setRelay(url, token) {
+    set('habitRelayUrl', String(url || '').trim());
+    set('habitRelayToken', String(token || '').trim());
+    return flush(false);
+  }
+
+  window.GijutsushiHabit = { markStudied: markStudied, flush: flush, outbox: outbox, relay: relay, setRelay: setRelay };
   // 前回送れなかった分を送り直す
   flush(true);
 })();

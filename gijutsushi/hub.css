@@ -48,3 +48,13 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
   border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; cursor: pointer;
 }
 .backup-last { font-size: 12.5px; color: var(--sub); margin: 8px 0 0; }
+/* Obsidian への記録の設定（中継URL・合言葉。habit-pwa の廃止で、ここで入れる） */
+.relay-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; }
+.relay-card summary { font-size: 14px; font-weight: 700; cursor: pointer; }
+.relay-card label { display: block; font-size: 12.5px; color: var(--sub); margin-top: 10px; }
+.relay-card input {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 14px;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px;
+}
+.relay-card .backup-btn { width: 100%; margin-top: 12px; }
+.relay-state { font-size: 12.5px; color: var(--accent); font-weight: 700; margin: 8px 0 0; }

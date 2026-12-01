@@ -14,7 +14,7 @@
 | 立替精算 | `reimburse/` | 接続先のGAS | 妻が立て替えた分の未精算と送金額。送金したら精算済みにする。明細はタップするとメモ・精算対象の切り替え・レシート画像が開ける。バックエンドは [tmhys/gas](https://github.com/tmhys/gas) の `receipt-reimbursement` |
 | 買い物メモ | `shopping/` | 接続先のGAS（見送りの控えだけ端末内） | LINE で来た「買っといて」と欲しいもの。発注待ち／未確認／欲しいもの／発注済／見送りのタブ。発注済には発注日・到着予定・注文番号。**定期便はヘッダーの「定期便」から開く別ページ**で、Amazon のメールから作った一覧を見るだけ（買い物の依頼とは切り離してある）。バックエンドは [tmhys/gas](https://github.com/tmhys/gas) の `household-ordering` |
 
-### 技術士 勉強（`gijutsushi/`）と Obsidian・習慣グリッドの連携
+### 技術士 勉強（`gijutsushi/`）と Obsidian の連携
 
 キーワード学習のレッスン（復習含む）を1回終える、または論文骨子を1本保存すると、
 `gijutsushi/habit.js` が habit-relay に `action:"gijutsushi"` で記録を送る。
@@ -22,8 +22,9 @@
 レッスンなら `10_Gijutsushi/キーワード習熟.md` を作り直し、`05_Stream` に1行、
 習慣「📘 技術士勉強」も同じ workflow で立てる（アプリから習慣を別に送らない）。
 
-- 中継の URL・合言葉は habit-pwa と同じものを読む。my-apps と habit-pwa は同じ `https://tmhys.github.io`
-  なので localStorage を共有している（ここでは保存しない）
+- 中継の URL・合言葉は、技術士のトップ画面の「Obsidian への記録」で入れる（端末の localStorage の
+  `habitRelayUrl` / `habitRelayToken`）。前は習慣グリッド（habit-pwa）の⚙️で入れていたが、habit-pwa の廃止
+  （2026-12-01、#18）でここに移した。キーは同じなので、前に入れた値はそのまま使える
 - 送れなかった記録は `gijutsushi:outbox` に溜め、次にどの画面を開いたときにも送り直す。
   同じ id（骨子を編集して保存し直したもの）は Obsidian 側で上書きされる
 - 中継役が古い版（`gijutsushi` を知らない）ときは、習慣だけを1日1回送り、記録は溜めておく。
@@ -50,7 +51,6 @@
 
 | アプリ | リポジトリ | リンク先の持ち方 |
 |---|---|---|
-| 習慣グリッド | [tmhys/habit-pwa](https://github.com/tmhys/habit-pwa) | `index.html` に直書き（ウェブ版） |
 | らくな家計簿 | [tmhys/kakeibo-pwa](https://github.com/tmhys/kakeibo-pwa) | Android では **`kakeibo://`**（`portal.js`）、それ以外はウェブ版 |
 | Claude Inbox | [tmhys/my_apps](https://github.com/tmhys/my_apps) の `apps/claude-inbox` | **端末の localStorage**（`portal.js`） |
 
@@ -116,19 +116,18 @@ PC・iOS では差し替えずウェブ版のままにする。
 ## ランチャー（`index.html` / `launcher.js`）
 
 **manifest の `scope` は `../`（`tmhys.github.io/` 全体）**。`/my-apps/` だけにしていると、
-同じドメインの習慣グリッド（`/habit-pwa/`）を開いたときに範囲外とみなされ、左上にバツの付いた
+同じドメインの別アプリ（`/kakeibo-pwa/` など）を開いたときに範囲外とみなされ、左上にバツの付いた
 簡易ブラウザで開いてしまうため。Inbox は別ドメインなので範囲に入れられず、Android では
 `intent://` で開く（ホーム画面に置いた Inbox の PWA があればそちらが起動する想定。だめなら通常のページ）。
 
 ダーク配色。**押すものは画面の下半分**（親指が届く位置）に集め、上は見るだけの情報にしている。
 
 - カードの小さな状況と「次にやること」は、各ツールが端末に残した記録から作る（サーバーには聞かない）。
-  ワークアウトは `workoutLogPwa.summary`、技術士は `pakuringo:state`、買い物メモ・立替精算は
-  それぞれの `cache`（最後に開いたときの内容）。ワークアウトの Android アプリ版の記録は
-  ブラウザから見えないので、習慣グリッドのスナップショット（`habit-pwa/data/habits.json`）の
-  「💪 筋トレ」で今週やった日数を補う（id が不明なので id 候補か名前の「筋トレ／💪」で探す。
-  反映は数分遅れ、結果は `portal:habitWorkout` に控える）。次のメニュー名はブラウザ版の要約にしか無い
-- 「次にやること」は 筋トレ（今週の目標未達・今日未実施）→ 技術士（今日30XP未満）→ 発注待ち → 未精算 の順で最初に当てはまったもの
+  技術士は `pakuringo:state`、買い物メモ・立替精算は
+  それぞれの `cache`（最後に開いたときの内容）。
+- **筋トレの回数は出さない**（2026-12-01、#18）。筋トレは Android アプリ版だけで記録していて、その記録は
+  ブラウザから見えない。前は習慣グリッド（habit-pwa）の習慣データで補っていたが、habit-pwa の廃止でやめた
+- 「次にやること」は 技術士（今日30XP未満）→ 発注待ち → 未精算 の順で最初に当てはまったもの。どれも済んだら「筋トレ」を開くボタンになる
 - **ホーム画面に置く**：①マイツールのアイコン長押しでツールのショートカットが出る（manifest の `shortcuts`。
   Android ではホーム画面へドラッグできる）②立替精算・買い物メモ・技術士勉強は自分の manifest を持つので、
   ランチャーのシートから `?install=1` で開くと `install.js` がインストールの案内を出す

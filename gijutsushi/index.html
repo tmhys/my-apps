@@ -54,7 +54,20 @@
     <p class="hint">キーワード学習と論文骨子を1つのファイルにまとめ、共有メニューから Obsidian・Google ドライブなどに保存します。7日以上あいて記録が増えていると、ここと各画面でお知らせします。</p>
   </section>
 
-  <p class="hint">記録はどちらもこの端末の中（localStorage）に保存されます。骨子の添削は、ドリル内の「添削用にコピー」で骨子をコピーして、Muse のチャットに貼ってください。<br>レッスンを1回終える／骨子を1本保存すると、Obsidian（10_Gijutsushi・その日のストリーム）に記録が残り、習慣グリッドの「📘 技術士勉強」にも今日のチェックが付きます（習慣グリッドの⚙️で記録の設定が済んでいる端末のみ。圏外のときは次に開いたときに送ります）。</p>
+  <details class="relay-card" id="relay-card">
+    <summary>Obsidian への記録</summary>
+    <p class="relay-state" id="relay-state"></p>
+    <label>中継の URL（tmhys/gas の habit-relay のウェブアプリ）
+      <input type="url" id="relay-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+    </label>
+    <label>合言葉（RELAY_TOKEN）
+      <input type="password" id="relay-token" autocomplete="off" spellcheck="false">
+    </label>
+    <button type="button" class="backup-btn" id="relay-save">保存する</button>
+    <p class="hint">この端末の中（localStorage）にだけ保存します。前に習慣グリッドの⚙️で入れた値があれば、そのまま使われます。</p>
+  </details>
+
+  <p class="hint">記録はどちらもこの端末の中（localStorage）に保存されます。骨子の添削は、ドリル内の「添削用にコピー」で骨子をコピーして、Muse のチャットに貼ってください。<br>レッスンを1回終える／骨子を1本保存すると、Obsidian（10_Gijutsushi・その日のストリーム）に記録が残り、習慣「📘 技術士勉強」にも今日のチェックが付きます（上の「Obsidian への記録」の設定が済んでいる端末のみ。圏外のときは次に開いたときに送ります）。</p>
 </main>
 
 <script src="../nav.js"></script>
@@ -99,6 +112,22 @@
     });
   });
   renderBackup();
+
+  // Obsidian への記録の設定（中継URL・合言葉）
+  var H = window.GijutsushiHabit;
+  function renderRelay() {
+    var r = H.relay();
+    document.getElementById('relay-url').value = r.url;
+    document.getElementById('relay-token').value = r.token;
+    var ok = !!(r.url && r.token);
+    document.getElementById('relay-state').textContent = ok ? '設定済み' : '未設定（記録はこの端末の中にだけ残ります）';
+    if (!ok) document.getElementById('relay-card').open = true;
+  }
+  document.getElementById('relay-save').addEventListener('click', function () {
+    H.setRelay(document.getElementById('relay-url').value, document.getElementById('relay-token').value);
+    renderRelay();
+  });
+  renderRelay();
 
   var o = ls('gijutsushi:outlines');
   document.getElementById('stat-ronbun').textContent =
