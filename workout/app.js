@@ -3,7 +3,7 @@
    データは localStorage のみに保存（キー: workoutLogPwa.v1）。
    設定すれば habit-relay 経由で Obsidian の日記にも記録を残す（キー: workoutLogPwa.obsidian）。
    進行ルール: 全セット目標クリア & RPE<=7 で次回 +1回（秒数は +5秒）。RPE>=9 か未達で据え置き。
-   メニュー: A/B/C が基本ローテーション（各2種類から交互に提示）。D（背中）とE（脚＋フットケア）は任意の日。
+   メニュー: A/B/C が基本ローテーション（A・B は3種類、C は2種類から順番に提示）。D（背中）とE（脚＋フットケア）は任意の日。
    隙間トレ（template: 'quick'）: メニュー外でやった分だけ残す。1日1件にまとめる。
      メニューの順番・次回の目標・週の回数・総回数のグラフには入れない（自己ベストと部位バランスには入れる）。
    途中で終わった記録（partial: true）: 週の回数には数えるが、順番と次回の目標は進めない。 */
@@ -38,6 +38,12 @@ const CATALOG = [
   { key: 'towel-gather',      name: 'タオルギャザー',                       muscle: 'foot',  equipment: 'タオル',             unit: 'reps', defSets: 2, defTarget: 10, art: 'towel',     desc: '椅子に座り、足指でタオルを手前にたぐり寄せる。左右それぞれ。足のつり対策' },
   { key: 'toe-gcp',           name: '足指グーチョキパー',                   muscle: 'foot',  equipment: '自重',               unit: 'reps', defSets: 2, defTarget: 10, art: 'toes',      desc: '足指でグー・チョキ・パーを繰り返す。左右それぞれ' },
   { key: 'ankle-roll',        name: '足首回し・足指ストレッチ',             muscle: 'foot',  equipment: '自重',               unit: 'sec',  defSets: 1, defTarget: 60, art: 'ankle',     desc: '足首を大きく回し、足指を広げたり握ったりする' },
+  { key: 'decline-pushup',    name: 'デクライン・プッシュアップ（プッシュアップバー）', muscle: 'chest', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push',   desc: '足を台に乗せてバーを握る。体重が胸に乗りやすい高負荷版' },
+  { key: 'archer-pushup',     name: 'アーチャー・プッシュアップ',           muscle: 'chest', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push',      desc: 'バーを広めに持ち片側ずつ体重を寄せる。左右交互に（合計回数）' },
+  { key: 'decline-diamond',   name: 'デクライン・ダイヤモンドプッシュアップ', muscle: 'arms', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push',      desc: '足を台に乗せ、手で菱形を作る。三頭ねらい・高負荷版' },
+  { key: 'ab-roller-slow',    name: '腹筋ローラー（スロー）',               muscle: 'core',  equipment: '腹筋ローラー',       unit: 'reps', defSets: 3, defTarget: 8,  art: 'roller',    desc: '3〜5秒かけて転がし一番遠くで1秒止める。腰を反らさない' },
+  { key: 'pike-pushup-high',  name: 'パイクプッシュアップ（足上げ）',       muscle: 'arms',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push',      desc: '足を台に乗せ腰を高く上げ、頭を床に近づける。肩ねらい・高負荷版' },
+  { key: 'narrow-pushup-bar', name: 'ナロー・プッシュアップ（プッシュアップバー）', muscle: 'arms', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push', desc: 'バーを狭めに持ち、肘を体側に沿わせて下ろす。三頭ねらい' },
 ];
 const EX = Object.fromEntries(CATALOG.map(e => [e.key, e]));
 
@@ -251,8 +257,10 @@ function artSVG(pattern) {
 const MENUS = {
   A1: { group: 'A', label: 'A1（胸＋三頭・基本）',   items: ['pushup-bar', 'tube-press', 'diamond-pushup', 'tube-kickback'] },
   A2: { group: 'A', label: 'A2（胸＋三頭・変化球）', items: ['wide-pushup', 'pushup-bar', 'tube-extension', 'tube-kickback'] },
+  A3: { group: 'A', label: 'A3（胸＋三頭・高負荷）', items: ['decline-pushup', 'archer-pushup', 'decline-diamond', 'ab-roller-slow'] },
   B1: { group: 'B', label: 'B1（腕＋肩・基本）',     items: ['tube-curl', 'tube-extension', 'tube-shoulder-press', 'tube-side-raise'] },
   B2: { group: 'B', label: 'B2（腕＋肩・自重多め）', items: ['pike-pushup', 'tube-side-raise', 'tube-curl', 'tube-shoulder-press'] },
+  B3: { group: 'B', label: 'B3（腕＋肩・チューブなし）', items: ['pike-pushup-high', 'decline-diamond', 'narrow-pushup-bar', 'ab-roller'] },
   C1: { group: 'C', label: 'C1（胸＋腹・基本）',     items: ['pushup-bar', 'ab-roller', 'dead-bug', 'plank'] },
   C2: { group: 'C', label: 'C2（胸＋腹・体幹寄り）', items: ['tube-press', 'ab-roller', 'bird-dog', 'dead-bug'] },
   D1: { group: 'D', label: 'D1（背中・基本）',       items: ['tube-row', 'superman', 'tube-pull-apart', 'bird-dog'] },
