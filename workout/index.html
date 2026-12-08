@@ -52,6 +52,42 @@
         <button id="btn-open-legs" type="button">脚＋足の日（E）</button>
       </div>
     </div>
+    <!-- ざっくり記録：雑にやって、タップだけで残す。週の回数には数えるが目標と順番は動かさない -->
+    <div class="card">
+      <div class="card-head">
+        <h2>ざっくり記録</h2>
+        <span id="rough-today-badge" class="badge"></span>
+      </div>
+      <p class="hint quick-hint">種目をタップするたびに1セット記録します（回数は目標値のまま。あとから直せます）。週の回数には数えますが、次回の目標とメニューの順番は動きません。</p>
+      <div id="rough-muscle-tabs" class="muscle-tabs"></div>
+      <div id="rough-tiles" class="tiles"></div>
+      <div id="rough-panel" class="quick-form" hidden>
+        <div class="quick-head">
+          <span class="ex-art" id="rough-art"></span>
+          <div class="quick-title"><b id="rough-name"></b><span id="rough-sets" class="ex-pr"></span></div>
+        </div>
+        <div class="stepper">
+          <button type="button" id="r-minus" aria-label="減らす">−</button>
+          <input type="number" id="r-value" inputmode="numeric" min="1" max="999">
+          <span id="r-unit">回</span>
+          <button type="button" id="r-plus" aria-label="増やす">＋</button>
+        </div>
+        <div class="field">RPE（任意）
+          <div id="r-rpe" class="seg">
+            <button type="button" data-v="">なし</button>
+            <button type="button" data-v="5">5</button>
+            <button type="button" data-v="6">6</button>
+            <button type="button" data-v="7">7</button>
+            <button type="button" data-v="8">8</button>
+            <button type="button" data-v="9">9</button>
+            <button type="button" data-v="10">10</button>
+          </div>
+        </div>
+        <button id="r-undo" type="button">最後のセットを取り消す</button>
+      </div>
+      <div id="rough-today" class="quick-today"></div>
+    </div>
+
     <!-- 隙間トレ：メニューを丸ごとできない日も、やった分だけ残す -->
     <div class="card">
       <div class="card-head">
@@ -151,7 +187,7 @@
       <h2>続いているか</h2>
       <div id="streak-summary" class="streak-summary"></div>
       <div id="calendar"></div>
-      <p class="hint">濃いマスがやった日。文字はメニュー（A〜E）。薄いマスの「＋」は隙間トレだけの日（週の回数には数えない）。</p>
+      <p class="hint">濃いマスがやった日。文字はメニュー（A〜E）、「ざ」はざっくり記録の日。薄いマスの「＋」は隙間トレだけの日（週の回数には数えない）。</p>
     </div>
 
     <div class="card">

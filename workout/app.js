@@ -6,6 +6,9 @@
    メニュー: A/B/C が基本ローテーション（A・B は3種類、C は2種類から順番に提示）。D（背中）とE（脚＋フットケア）は任意の日。
    隙間トレ（template: 'quick'）: メニュー外でやった分だけ残す。1日1件にまとめる。
      メニューの順番・次回の目標・週の回数・総回数のグラフには入れない（自己ベストと部位バランスには入れる）。
+   ざっくり記録（template: 'rough'）: 雑にやった日をタップだけで残す。1日1件にまとめる。
+     週の回数と部位バランスには入れるが、メニューの順番・次回の目標・自己ベスト・
+     総回数のグラフには入れない（回数は目標値の仮置きなので、きっちり記録を汚さない）。
    途中で終わった記録（partial: true）: 週の回数には数えるが、順番と次回の目標は進めない。 */
 
 const STORE_KEY = 'workoutLogPwa.v1';
@@ -275,12 +278,15 @@ const MENU_ORDER = Object.keys(MENUS);
 const ROTATION = ['A', 'B', 'C'];
 const LEGACY_LABEL = { A: 'A（胸＋三頭）', B: 'B（腕＋肩）', C: 'C（胸＋腹）' };
 const QUICK = 'quick';
+const ROUGH = 'rough';
 function isQuick(s) { return s && s.template === QUICK; }
+function isRough(s) { return s && s.template === ROUGH; }
 /** メニューの順番と次回の目標を決めるのに使ってよい記録か。 */
-function countsForPlan(s) { return !isQuick(s) && !s.partial; }
+function countsForPlan(s) { return !isQuick(s) && !isRough(s) && !s.partial; }
 function menuLabel(id) {
   if (id === 'free') return '自由';
   if (id === QUICK) return '隙間トレ';
+  if (id === ROUGH) return 'ざっくり記録';
   if (MENUS[id]) return MENUS[id].label;
   return LEGACY_LABEL[id] || id;
 }
@@ -355,7 +361,10 @@ function weekCount() {
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
   const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const lo = fmt(monday), hi = fmt(sunday);
-  return state.sessions.filter(s => s.date >= lo && s.date <= hi && !isQuick(s)).length;
+  // ざっくり記録も週の回数に数える。同じ日に複数あっても1回（日数で数える）。
+  return new Set(state.sessions
+    .filter(s => s.date >= lo && s.date <= hi && !isQuick(s))
+    .map(s => s.date)).size;
 }
 /** 今週の隙間トレの日数とセット数。 */
 function quickWeek() {
@@ -383,7 +392,8 @@ function unitOf(key) { return EX[key] && EX[key].unit === 'sec' ? '秒' : '回';
  */
 function personalBests() {
   const best = {};
-  state.sessions.forEach(s => {
+  // ざっくり記録の回数は目標値の仮置きなので、自己ベストには入れない。
+  state.sessions.filter(s => !isRough(s)).forEach(s => {
     (s.logs || []).forEach(l => {
       (l.sets || []).forEach(v => {
         const n = Number(v) || 0;
@@ -590,6 +600,7 @@ function renderHome() {
   const last3 = sortedSessions().slice(0, 3);
   recent.innerHTML = last3.length ? '' : '<p class="empty">まだ記録はありません</p>';
   last3.forEach(s => recent.appendChild(sessionItemEl(s, false)));
+  renderRough();
   renderQuick();
   writeSummary();
 }
@@ -1007,6 +1018,152 @@ function undoQuick() {
   renderHome();
 }
 
+/* ---------- ざっくり記録 ----------
+   雑にやった日用。種目タイルをタップするたびに目標値で1セット足す。
+   その日の分は1件（同じ id）にまとめるので、Obsidian に送り直しても増えない。
+   週の回数には数えるが、メニューの順番・次回の目標・自己ベスト・
+   総回数のグラフには入れない。 */
+let roughMuscle = null;
+let roughKey = null; // 調整パネルに出している種目
+
+function todayRough() {
+  return state.sessions.find(s => isRough(s) && s.date === todayStr()) || null;
+}
+function roughLog(key) {
+  const entry = todayRough();
+  return entry ? entry.logs.find(l => l.key === key) || null : null;
+}
+
+function initRoughTabs() {
+  const tabs = document.getElementById('rough-muscle-tabs');
+  MUSCLE_ORDER.forEach(m => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.m = m; b.textContent = MUSCLE_LABEL[m];
+    b.addEventListener('click', () => { roughMuscle = m; renderRough(); });
+    tabs.appendChild(b);
+  });
+  roughMuscle = defaultMuscle() || 'chest';
+}
+
+function renderRough() {
+  if (!roughMuscle) initRoughTabs();
+  document.querySelectorAll('#rough-muscle-tabs button').forEach(b =>
+    b.classList.toggle('on', b.dataset.m === roughMuscle));
+  const entry = todayRough();
+  const todaySets = entry ? entry.logs.reduce((a, l) => a + l.sets.length, 0) : 0;
+  document.getElementById('rough-today-badge').textContent =
+    todaySets ? `今日 ${todaySets}セット` : '';
+  const tiles = document.getElementById('rough-tiles');
+  tiles.innerHTML = '';
+  const rank = lastUsedRank();
+  CATALOG.filter(ex => ex.muscle === roughMuscle)
+    .sort((a, b) => (rank[a.key] ?? 1e9) - (rank[b.key] ?? 1e9))
+    .forEach(ex => {
+      const log = roughLog(ex.key);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tile' + (ex.key === roughKey ? ' on' : '');
+      b.innerHTML = '<span class="ex-art"></span><span class="t-name"></span><span class="t-sub"></span>';
+      b.querySelector('.ex-art').innerHTML = artSVG(ex.art);
+      b.querySelector('.t-name').textContent = ex.name.replace(/（.*?）/g, '');
+      b.querySelector('.t-sub').textContent =
+        `${nextTargetFor(ex.key).target}${unitOf(ex.key)}` +
+        (log ? ` ・ 今日${log.sets.length}セット` : '');
+      b.addEventListener('click', () => addRoughSet(ex.key));
+      tiles.appendChild(b);
+    });
+  renderRoughPanel();
+  document.getElementById('rough-today').textContent =
+    entry && entry.logs.length
+      ? '今日のざっくり：' + entry.logs.map(l =>
+          `${l.name} ${fmtSets(l)}${l.effort ? ` RPE${l.effort}` : ''}`).join('、')
+      : '';
+}
+
+function addRoughSet(key) {
+  const ex = EX[key];
+  let entry = todayRough();
+  if (!entry) {
+    entry = { id: uid(), date: todayStr(), template: ROUGH, legFatigue: null, runFeel: '', note: '', logs: [] };
+    state.sessions.push(entry);
+  }
+  let log = entry.logs.find(l => l.key === key);
+  if (!log) {
+    log = { key, name: ex.name, muscle: ex.muscle, equipment: ex.equipment, target: null, sets: [], variation: '', effort: null };
+    entry.logs.push(log);
+  }
+  log.sets.push(nextTargetFor(key).target);
+  roughKey = key;
+  save();
+  sendSession(entry); // 同じ id なので、日記の行は書き換わる
+  renderHome();
+}
+
+function renderRoughPanel() {
+  const panel = document.getElementById('rough-panel');
+  const log = roughKey ? roughLog(roughKey) : null;
+  panel.hidden = !log;
+  if (!log) return;
+  const ex = EX[roughKey];
+  document.getElementById('rough-art').innerHTML = artSVG(ex.art);
+  document.getElementById('rough-name').textContent = ex.name;
+  document.getElementById('rough-sets').textContent =
+    `今日 ${log.sets.join(' / ')}${unitOf(roughKey)}`;
+  document.getElementById('r-value').value = log.sets[log.sets.length - 1];
+  document.getElementById('r-unit').textContent = unitOf(roughKey);
+  document.querySelectorAll('#r-rpe button').forEach(b =>
+    b.classList.toggle('on',
+      (b.dataset.v === '' && !log.effort) || Number(b.dataset.v) === log.effort));
+}
+
+function roughStep(dir) {
+  const log = roughKey ? roughLog(roughKey) : null;
+  if (!log) return;
+  const step = EX[roughKey].unit === 'sec' ? 5 : 1;
+  const i = log.sets.length - 1;
+  log.sets[i] = Math.max(1, Math.min(999, log.sets[i] + dir * step));
+  save();
+  sendSession(todayRough());
+  renderHome();
+}
+document.getElementById('r-minus').addEventListener('click', () => roughStep(-1));
+document.getElementById('r-plus').addEventListener('click', () => roughStep(1));
+document.getElementById('r-value').addEventListener('change', e => {
+  const log = roughKey ? roughLog(roughKey) : null;
+  if (!log) return;
+  const v = parseInt(e.target.value, 10);
+  if (Number.isFinite(v) && v > 0) log.sets[log.sets.length - 1] = Math.min(999, v);
+  save();
+  sendSession(todayRough());
+  renderHome();
+});
+document.querySelectorAll('#r-rpe button').forEach(b => b.addEventListener('click', () => {
+  const log = roughKey ? roughLog(roughKey) : null;
+  if (!log) return;
+  log.effort = b.dataset.v === '' ? null : Number(b.dataset.v);
+  save();
+  sendSession(todayRough());
+  renderHome();
+}));
+document.getElementById('r-undo').addEventListener('click', () => {
+  const entry = todayRough();
+  const log = roughKey ? roughLog(roughKey) : null;
+  if (!entry || !log) return;
+  log.sets.pop();
+  if (!log.sets.length) {
+    entry.logs = entry.logs.filter(l => l !== log);
+    roughKey = null;
+  }
+  if (!entry.logs.length) {
+    state.sessions = state.sessions.filter(s => s !== entry);
+    outboxDrop(entry.id); // 空になった記録は送らない（送信済みの日記の行は日記側で消す）
+  } else {
+    sendSession(entry);
+  }
+  save();
+  renderHome();
+});
+
 /* ---------- 履歴 ---------- */
 function sessionItemEl(s, withDelete) {
   const div = document.createElement('div');
@@ -1074,9 +1231,11 @@ function renderProgress() {
 /** 続いているか。直近12週のカレンダー。 */
 function renderCalendar() {
   const byDate = {};
-  // 隙間トレだけの日は薄く「＋」。同じ日にメニューもやっていればメニューを出す。
+  // 隙間トレだけの日は薄く「＋」、ざっくり記録の日は「ざ」。
+  // 同じ日にメニューもやっていればメニューを出す。
   state.sessions.forEach(s => {
     if (isQuick(s)) { if (!byDate[s.date]) byDate[s.date] = QUICK; return; }
+    if (isRough(s)) { if (!byDate[s.date] || byDate[s.date] === QUICK) byDate[s.date] = ROUGH; return; }
     byDate[s.date] = groupOf(s.template) || '-';
   });
 
@@ -1105,6 +1264,9 @@ function renderCalendar() {
       if (byDate[key] === QUICK) {
         cell.classList.add('quick');
         cell.textContent = '＋';
+      } else if (byDate[key] === ROUGH) {
+        cell.classList.add('on');
+        cell.textContent = 'ざ';
       } else if (byDate[key]) {
         cell.classList.add('on');
         cell.textContent = byDate[key];
@@ -1119,7 +1281,7 @@ function renderCalendar() {
 /** 1回あたりの総回数。直近12回を棒で。 */
 function renderVolume() {
   const wrap = document.getElementById('volume-chart');
-  const rows = sortedSessions().filter(s => !isQuick(s)).slice(0, 12).reverse()
+  const rows = sortedSessions().filter(s => !isQuick(s) && !isRough(s)).slice(0, 12).reverse()
     .map(s => ({ date: s.date.slice(5).replace('-', '/'), v: sessionVolume(s) }))
     .filter(r => r.v > 0);
 
