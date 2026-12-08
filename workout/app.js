@@ -44,6 +44,9 @@ const CATALOG = [
   { key: 'ab-roller-slow',    name: '腹筋ローラー（スロー）',               muscle: 'core',  equipment: '腹筋ローラー',       unit: 'reps', defSets: 3, defTarget: 8,  art: 'roller',    desc: '3〜5秒かけて転がし一番遠くで1秒止める。腰を反らさない' },
   { key: 'pike-pushup-high',  name: 'パイクプッシュアップ（足上げ）',       muscle: 'arms',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push',      desc: '足を台に乗せ腰を高く上げ、頭を床に近づける。肩ねらい・高負荷版' },
   { key: 'narrow-pushup-bar', name: 'ナロー・プッシュアップ（プッシュアップバー）', muscle: 'arms', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push', desc: 'バーを狭めに持ち、肘を体側に沿わせて下ろす。三頭ねらい' },
+  { key: 'incline-onearm-pushup', name: '台つき片腕プッシュアップ',       muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push',      desc: '片手を台に、もう片手は腰。台を低くするほど難しい。左右それぞれ' },
+  { key: 'onearm-negative',   name: '片腕ネガティブ・プッシュアップ',   muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 4,  art: 'push',      desc: '5秒かけて下ろし、両腕で上がる。体をねじらない。左右それぞれ' },
+  { key: 'onearm-pushup',     name: '片腕プッシュアップ',               muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 1,  art: 'push',      desc: '目標種目。足幅広めから、もう片手は腰。左右それぞれ' },
 ];
 const EX = Object.fromEntries(CATALOG.map(e => [e.key, e]));
 
