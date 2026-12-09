@@ -17,18 +17,18 @@ const STORE_KEY = 'workoutLogPwa.v1';
 const MUSCLE_LABEL = { chest: '胸', arms: '腕・肩', core: '腹・体幹', back: '背中', legs: '脚', foot: '足・フットケア' };
 
 const CATALOG = [
-  { key: 'pushup-bar',        name: 'プッシュアップ（プッシュアップバー）', muscle: 'chest', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push',      desc: 'バーを握って深く沈める。胸に効く基本種目' },
-  { key: 'wide-pushup',       name: 'ワイドプッシュアップ',                 muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 10, art: 'push',      desc: '手幅を広めに置く。胸の外側ねらい' },
+  { key: 'pushup-bar',        name: 'プッシュアップ（プッシュアップバー）', muscle: 'chest', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push-bar',      desc: 'バーを握って深く沈める。胸に効く基本種目' },
+  { key: 'wide-pushup',       name: 'ワイドプッシュアップ',                 muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 10, art: 'push-wide',      desc: '手幅を広めに置く。胸の外側ねらい' },
   { key: 'tube-press',        name: 'チューブ・チェストプレス',             muscle: 'chest', equipment: 'ゴムチューブ',       unit: 'reps', defSets: 3, defTarget: 12, art: 'press',     desc: '背中にチューブを回し、前に押し出す' },
-  { key: 'diamond-pushup',    name: 'ダイヤモンドプッシュアップ',           muscle: 'arms',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 8,  art: 'push',      desc: '両手で菱形を作る。三頭ねらい' },
+  { key: 'diamond-pushup',    name: 'ダイヤモンドプッシュアップ',           muscle: 'arms',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 8,  art: 'push-diamond',      desc: '両手で菱形を作る。三頭ねらい' },
   { key: 'tube-kickback',     name: 'チューブ・キックバック',               muscle: 'arms',  equipment: 'ゴムチューブ',       unit: 'reps', defSets: 3, defTarget: 12, art: 'kickback',  desc: '前傾して肘を固定し、腕を後ろへ伸ばす' },
   { key: 'tube-curl',         name: 'チューブカール',                       muscle: 'arms',  equipment: 'ゴムチューブ',       unit: 'reps', defSets: 3, defTarget: 12, art: 'curl',      desc: 'チューブを踏んで肘を曲げる。二頭ねらい' },
   { key: 'tube-extension',    name: 'チューブ・オーバーヘッドエクステンション', muscle: 'arms', equipment: 'ゴムチューブ',     unit: 'reps', defSets: 3, defTarget: 12, art: 'extension', desc: '頭の後ろからチューブを上へ伸ばす' },
   { key: 'tube-shoulder-press', name: 'チューブ・ショルダープレス',         muscle: 'arms',  equipment: 'ゴムチューブ',       unit: 'reps', defSets: 3, defTarget: 10, art: 'pressup',   desc: 'チューブを踏んで頭上へ押し上げる' },
   { key: 'tube-side-raise',   name: 'チューブ・サイドレイズ',               muscle: 'arms',  equipment: 'ゴムチューブ',       unit: 'reps', defSets: 3, defTarget: 12, art: 'raise',     desc: '腕を真横に上げる。肩の中部ねらい' },
-  { key: 'pike-pushup',       name: 'パイクプッシュアップ',                 muscle: 'arms',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 8,  art: 'push',      desc: '腰を高く上げ、頭を床に近づける。肩ねらい' },
+  { key: 'pike-pushup',       name: 'パイクプッシュアップ',                 muscle: 'arms',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 8,  art: 'push-pike',      desc: '腰を高く上げ、頭を床に近づける。肩ねらい' },
   { key: 'ab-roller',         name: '腹筋ローラー',                         muscle: 'core',  equipment: '腹筋ローラー',       unit: 'reps', defSets: 3, defTarget: 8,  art: 'roller',    desc: '膝つきで前に転がして戻す。腰を反らさない' },
-  { key: 'dead-bug',          name: 'デッドバグ',                           muscle: 'core',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 10, art: 'bug',       desc: '仰向けで対角の手足をゆっくり下ろす' },
+  { key: 'dead-bug',          name: 'デッドバグ',                           muscle: 'core',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 10, art: 'deadbug',       desc: '仰向けで対角の手足をゆっくり下ろす' },
   { key: 'plank',             name: 'プランク',                             muscle: 'core',  equipment: '自重',               unit: 'sec',  defSets: 3, defTarget: 45, art: 'plank',     desc: '肘とつま先で体を一直線に保つ' },
   { key: 'bird-dog',          name: 'バードドッグ',                         muscle: 'core',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 10, art: 'bug',       desc: '四つん這いで対角の手足を伸ばす。体幹と背中' },
   { key: 'tube-row',          name: 'チューブ・ローイング',                 muscle: 'back',  equipment: 'ゴムチューブ',       unit: 'reps', defSets: 3, defTarget: 12, art: 'row',       desc: '座って足裏にチューブをかけ、へそへ引く。肩甲骨を寄せる' },
@@ -42,15 +42,15 @@ const CATALOG = [
   { key: 'towel-gather',      name: 'タオルギャザー',                       muscle: 'foot',  equipment: 'タオル',             unit: 'reps', defSets: 2, defTarget: 10, art: 'towel',     desc: '椅子に座り、足指でタオルを手前にたぐり寄せる。左右それぞれ。足のつり対策' },
   { key: 'toe-gcp',           name: '足指グーチョキパー',                   muscle: 'foot',  equipment: '自重',               unit: 'reps', defSets: 2, defTarget: 10, art: 'toes',      desc: '足指でグー・チョキ・パーを繰り返す。左右それぞれ' },
   { key: 'ankle-roll',        name: '足首回し・足指ストレッチ',             muscle: 'foot',  equipment: '自重',               unit: 'sec',  defSets: 1, defTarget: 60, art: 'ankle',     desc: '足首を大きく回し、足指を広げたり握ったりする' },
-  { key: 'decline-pushup',    name: 'デクライン・プッシュアップ（プッシュアップバー）', muscle: 'chest', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push',   desc: '足を台に乗せてバーを握る。体重が胸に乗りやすい高負荷版' },
-  { key: 'archer-pushup',     name: 'アーチャー・プッシュアップ',           muscle: 'chest', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push',      desc: 'バーを広めに持ち片側ずつ体重を寄せる。左右交互に（合計回数）' },
-  { key: 'decline-diamond',   name: 'デクライン・ダイヤモンドプッシュアップ', muscle: 'arms', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push',      desc: '足を台に乗せ、手で菱形を作る。三頭ねらい・高負荷版' },
-  { key: 'ab-roller-slow',    name: '腹筋ローラー（スロー）',               muscle: 'core',  equipment: '腹筋ローラー',       unit: 'reps', defSets: 3, defTarget: 8,  art: 'roller',    desc: '3〜5秒かけて転がし一番遠くで1秒止める。腰を反らさない' },
-  { key: 'pike-pushup-high',  name: 'パイクプッシュアップ（足上げ）',       muscle: 'arms',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push',      desc: '足を台に乗せ腰を高く上げ、頭を床に近づける。肩ねらい・高負荷版' },
-  { key: 'narrow-pushup-bar', name: 'ナロー・プッシュアップ（プッシュアップバー）', muscle: 'arms', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push', desc: 'バーを狭めに持ち、肘を体側に沿わせて下ろす。三頭ねらい' },
-  { key: 'incline-onearm-pushup', name: '台つき片腕プッシュアップ',       muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push',      desc: '片手を台に、もう片手は腰。台を低くするほど難しい。左右それぞれ' },
-  { key: 'onearm-negative',   name: '片腕ネガティブ・プッシュアップ',   muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 4,  art: 'push',      desc: '5秒かけて下ろし、両腕で上がる。体をねじらない。左右それぞれ' },
-  { key: 'onearm-pushup',     name: '片腕プッシュアップ',               muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 1,  art: 'push',      desc: '目標種目。足幅広めから、もう片手は腰。左右それぞれ' },
+  { key: 'decline-pushup',    name: 'デクライン・プッシュアップ（プッシュアップバー）', muscle: 'chest', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push-decline',   desc: '足を台に乗せてバーを握る。体重が胸に乗りやすい高負荷版' },
+  { key: 'archer-pushup',     name: 'アーチャー・プッシュアップ',           muscle: 'chest', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push-archer',      desc: 'バーを広めに持ち片側ずつ体重を寄せる。左右交互に（合計回数）' },
+  { key: 'decline-diamond',   name: 'デクライン・ダイヤモンドプッシュアップ', muscle: 'arms', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push-decline-diamond',      desc: '足を台に乗せ、手で菱形を作る。三頭ねらい・高負荷版' },
+  { key: 'ab-roller-slow',    name: '腹筋ローラー（スロー）',               muscle: 'core',  equipment: '腹筋ローラー',       unit: 'reps', defSets: 3, defTarget: 8,  art: 'roller-slow',    desc: '3〜5秒かけて転がし一番遠くで1秒止める。腰を反らさない' },
+  { key: 'pike-pushup-high',  name: 'パイクプッシュアップ（足上げ）',       muscle: 'arms',  equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push-pike-high',      desc: '足を台に乗せ腰を高く上げ、頭を床に近づける。肩ねらい・高負荷版' },
+  { key: 'narrow-pushup-bar', name: 'ナロー・プッシュアップ（プッシュアップバー）', muscle: 'arms', equipment: 'プッシュアップバー', unit: 'reps', defSets: 3, defTarget: 10, art: 'push-narrow', desc: 'バーを狭めに持ち、肘を体側に沿わせて下ろす。三頭ねらい' },
+  { key: 'incline-onearm-pushup', name: '台つき片腕プッシュアップ',       muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 6,  art: 'push-incline-onearm',      desc: '片手を台に、もう片手は腰。台を低くするほど難しい。左右それぞれ' },
+  { key: 'onearm-negative',   name: '片腕ネガティブ・プッシュアップ',   muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 4,  art: 'push-onearm-neg',      desc: '5秒かけて下ろし、両腕で上がる。体をねじらない。左右それぞれ' },
+  { key: 'onearm-pushup',     name: '片腕プッシュアップ',               muscle: 'chest', equipment: '自重',               unit: 'reps', defSets: 3, defTarget: 1,  art: 'push-onearm',      desc: '目標種目。足幅広めから、もう片手は腰。左右それぞれ' },
 ];
 const EX = Object.fromEntries(CATALOG.map(e => [e.key, e]));
 
@@ -74,6 +74,19 @@ const A2 = (x1, y1, x2, y2) => `<g class="ar">${arr(x1, y1, x2, y2)}${arr(x2, y2
 /** 効く部位。丸い色面を薄く置く。 */
 const HI = (cx, cy, rx, ry) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" class="hi"/>`;
 
+/** 台（足や手を乗せる箱）。 */
+const BOX = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" class="prop"/>`;
+/** プッシュアップバー。手の下に置くコの字。 */
+const BAR = x => `<path d="M${x - 6} 57 v-5 h12 v5" class="prop"/>`;
+/** 左上の小窓。手の位置など、横からでは見えない違いをここで示す。 */
+const INSET = inner => `<rect x="2.5" y="2.5" width="21" height="15" rx="3" class="inset"/>${inner}`;
+const DOT = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="2.3" class="dot"/>`;
+const IN_WIDE = INSET(DOT(6.5, 10) + DOT(19.5, 10));            // 手幅ワイド
+const IN_NARROW = INSET(DOT(11, 10) + DOT(15, 10));             // 手幅ナロー
+const IN_DIAMOND = INSET('<path d="M13 4.5 L19.5 10 L13 15.5 L6.5 10 Z" class="dia"/>'); // 菱形
+const IN_CLOCK = INSET('<circle cx="13" cy="10" r="5" class="dia"/>' +
+  '<line x1="13" y1="10" x2="13" y2="6.5" class="ar"/><line x1="13" y1="10" x2="16" y2="11.5" class="ar"/>'); // ゆっくり
+
 const FIG = {
   floor: '<line x1="3" y1="57" x2="61" y2="57" class="fl"/>',
   // 横向きに立つ（右を向く）
@@ -84,6 +97,15 @@ const FIG = {
          '<line x1="32" y1="35" x2="26" y2="56" class="lb"/><line x1="32" y1="35" x2="38" y2="56" class="lb"/>',
 };
 
+const ROLLER = FIG.floor + HI(27, 36, 7, 5) +
+    '<g class="gh"><circle cx="38" cy="26" r="4.8" class="hd"/><line x1="20" y1="40" x2="35" y2="29" class="bd"/>' +
+    '<line x1="35" y1="29" x2="38" y2="46" class="lb"/></g>' +
+    '<circle cx="45" cy="21" r="4.8" class="hd"/><line x1="20" y1="40" x2="41" y2="24" class="bd"/>' +
+    '<line x1="20" y1="40" x2="13" y2="54" class="lb"/><line x1="13" y1="54" x2="26" y2="54" class="lb"/>' +
+    '<g class="mv-slide"><line x1="41" y1="25" x2="50" y2="45" class="lb"/>' +
+    '<circle cx="51" cy="49" r="6" class="gear"/><line x1="44" y1="49" x2="58" y2="49" class="gear"/></g>' +
+    A2(30, 12, 54, 12);
+
 const ART = {
   // 腕立て。薄い図が上、濃い図が下（沈んだところ）
   push: FIG.floor +
@@ -93,6 +115,117 @@ const ART = {
     '<g class="mv-bob"><circle cx="48" cy="28" r="4.6" class="hd"/><line x1="16" y1="42" x2="44" y2="30" class="bd"/>' +
     '<line x1="16" y1="42" x2="8" y2="56" class="lb"/><line x1="42" y1="31" x2="42" y2="56" class="lb"/></g>' +
     A2(57, 20, 57, 42),
+
+  // バーあり。手の下のコの字が目印
+  'push-bar': FIG.floor +
+    '<g class="gh"><circle cx="48" cy="20" r="4.6" class="hd"/><line x1="16" y1="38" x2="44" y2="22" class="bd"/>' +
+    '<line x1="42" y1="23" x2="42" y2="51" class="lb"/></g>' +
+    HI(38, 32, 7, 5) +
+    '<g class="mv-bob"><circle cx="48" cy="28" r="4.6" class="hd"/><line x1="16" y1="42" x2="44" y2="30" class="bd"/>' +
+    '<line x1="16" y1="42" x2="8" y2="56" class="lb"/><line x1="42" y1="31" x2="42" y2="51" class="lb"/></g>' +
+    BAR(42) + A2(57, 20, 57, 42),
+
+  // ワイド。手幅は小窓の点の間隔で示す
+  'push-wide': FIG.floor +
+    '<g class="gh"><circle cx="48" cy="20" r="4.6" class="hd"/><line x1="16" y1="38" x2="44" y2="22" class="bd"/>' +
+    '<line x1="42" y1="23" x2="42" y2="56" class="lb"/></g>' +
+    HI(38, 32, 7, 5) +
+    '<g class="mv-bob"><circle cx="48" cy="28" r="4.6" class="hd"/><line x1="16" y1="42" x2="44" y2="30" class="bd"/>' +
+    '<line x1="16" y1="42" x2="8" y2="56" class="lb"/><line x1="42" y1="31" x2="42" y2="56" class="lb"/></g>' +
+    IN_WIDE + A2(57, 20, 57, 42),
+
+  // ダイヤモンド。小窓の菱形が目印
+  'push-diamond': FIG.floor +
+    '<g class="gh"><circle cx="48" cy="20" r="4.6" class="hd"/><line x1="16" y1="38" x2="44" y2="22" class="bd"/>' +
+    '<line x1="42" y1="23" x2="40" y2="56" class="lb"/></g>' +
+    HI(40, 34, 5, 6) +
+    '<g class="mv-bob"><circle cx="48" cy="28" r="4.6" class="hd"/><line x1="16" y1="42" x2="44" y2="30" class="bd"/>' +
+    '<line x1="16" y1="42" x2="8" y2="56" class="lb"/><line x1="42" y1="31" x2="40" y2="56" class="lb"/></g>' +
+    IN_DIAMOND + A2(57, 20, 57, 42),
+
+  // ナロー（バー）。バー＋小窓の近い点
+  'push-narrow': FIG.floor +
+    '<g class="gh"><circle cx="48" cy="20" r="4.6" class="hd"/><line x1="16" y1="38" x2="44" y2="22" class="bd"/>' +
+    '<line x1="42" y1="23" x2="42" y2="51" class="lb"/></g>' +
+    HI(40, 34, 5, 6) +
+    '<g class="mv-bob"><circle cx="48" cy="28" r="4.6" class="hd"/><line x1="16" y1="42" x2="44" y2="30" class="bd"/>' +
+    '<line x1="16" y1="42" x2="8" y2="56" class="lb"/><line x1="42" y1="31" x2="42" y2="51" class="lb"/></g>' +
+    BAR(42) + IN_NARROW + A2(57, 20, 57, 42),
+
+  // デクライン（バー）。足を台に乗せ、体が頭側へ下がる
+  'push-decline': FIG.floor + BOX(1, 40, 15, 17) +
+    '<g class="gh"><circle cx="48" cy="22" r="4.6" class="hd"/><line x1="13" y1="36" x2="44" y2="24" class="bd"/>' +
+    '<line x1="42" y1="25" x2="42" y2="51" class="lb"/></g>' +
+    HI(38, 33, 7, 5) +
+    '<g class="mv-bob"><circle cx="48" cy="30" r="4.6" class="hd"/><line x1="13" y1="39" x2="44" y2="32" class="bd"/>' +
+    '<line x1="42" y1="33" x2="42" y2="51" class="lb"/></g>' +
+    BAR(42) + A2(57, 22, 57, 42),
+
+  // デクライン・ダイヤモンド。台＋小窓の菱形
+  'push-decline-diamond': FIG.floor + BOX(1, 40, 15, 17) +
+    '<g class="gh"><circle cx="48" cy="22" r="4.6" class="hd"/><line x1="13" y1="36" x2="44" y2="24" class="bd"/>' +
+    '<line x1="42" y1="25" x2="40" y2="56" class="lb"/></g>' +
+    HI(40, 35, 5, 6) +
+    '<g class="mv-bob"><circle cx="48" cy="30" r="4.6" class="hd"/><line x1="13" y1="39" x2="44" y2="32" class="bd"/>' +
+    '<line x1="42" y1="33" x2="40" y2="56" class="lb"/></g>' +
+    IN_DIAMOND + A2(57, 22, 57, 42),
+
+  // パイク。腰を高く上げた逆V字、頭は腕の間へ下げる
+  'push-pike': FIG.floor + HI(42, 33, 6, 5) +
+    '<g class="mv-bob"><circle cx="49" cy="40" r="4.6" class="hd"/>' +
+    '<line x1="27" y1="17" x2="44" y2="35" class="bd"/>' +
+    '<line x1="27" y1="17" x2="11" y2="56" class="lb"/>' +
+    '<line x1="43" y1="36" x2="43" y2="56" class="lb"/></g>' +
+    A2(57, 32, 57, 50),
+
+  // パイク（足上げ）。逆V字＋足の下の台
+  'push-pike-high': FIG.floor + BOX(1, 38, 15, 19) + HI(43, 32, 6, 5) +
+    '<g class="mv-bob"><circle cx="50" cy="39" r="4.6" class="hd"/>' +
+    '<line x1="29" y1="13" x2="45" y2="34" class="bd"/>' +
+    '<line x1="29" y1="13" x2="11" y2="38" class="lb"/>' +
+    '<line x1="44" y1="35" x2="44" y2="56" class="lb"/></g>' +
+    A2(58, 31, 58, 49),
+
+  // アーチャー。片腕は曲げて体重を寄せ、反対腕は真っすぐ遠くへ伸ばす（バー2つ）
+  'push-archer': FIG.floor + HI(38, 32, 7, 5) +
+    '<g class="mv-bob"><circle cx="48" cy="28" r="4.6" class="hd"/><line x1="18" y1="42" x2="44" y2="30" class="bd"/>' +
+    '<line x1="18" y1="42" x2="10" y2="56" class="lb"/><line x1="18" y1="42" x2="23" y2="56" class="lb"/>' +
+    '<line x1="40" y1="32" x2="13" y2="51" class="lb"/>' +
+    '<line x1="42" y1="31" x2="35" y2="43" class="lb"/><line x1="35" y1="43" x2="42" y2="51" class="lb"/></g>' +
+    BAR(13) + BAR(42) + A2(57, 20, 57, 42),
+
+  // 台つき片腕。片手は台の上、もう片手は腰
+  'push-incline-onearm': FIG.floor + BOX(44, 34, 16, 23) + HI(36, 32, 7, 5) +
+    '<g class="mv-bob"><circle cx="46" cy="25" r="4.6" class="hd"/><line x1="13" y1="44" x2="42" y2="29" class="bd"/>' +
+    '<line x1="13" y1="44" x2="6" y2="56" class="lb"/><line x1="13" y1="44" x2="18" y2="56" class="lb"/>' +
+    '<line x1="41" y1="30" x2="50" y2="34" class="lb"/>' +
+    '<line x1="39" y1="32" x2="28" y2="40" class="lb"/></g>' +
+    A2(60, 12, 60, 28),
+
+  // 片腕。支える腕は1本、もう片手は腰、足は広め
+  'push-onearm': FIG.floor + HI(38, 32, 7, 5) +
+    '<g class="mv-bob"><circle cx="48" cy="28" r="4.6" class="hd"/><line x1="16" y1="42" x2="44" y2="30" class="bd"/>' +
+    '<line x1="16" y1="42" x2="5" y2="56" class="lb"/><line x1="16" y1="42" x2="25" y2="56" class="lb"/>' +
+    '<line x1="42" y1="31" x2="42" y2="56" class="lb"/>' +
+    '<line x1="40" y1="32" x2="29" y2="41" class="lb"/></g>' +
+    A2(57, 20, 57, 42),
+
+  // 片腕ネガティブ。片腕＋時計の小窓＋下向きだけの矢印（下ろすだけ）
+  'push-onearm-neg': FIG.floor + HI(38, 32, 7, 5) +
+    '<g class="mv-bob"><circle cx="48" cy="28" r="4.6" class="hd"/><line x1="16" y1="42" x2="44" y2="30" class="bd"/>' +
+    '<line x1="16" y1="42" x2="5" y2="56" class="lb"/><line x1="16" y1="42" x2="25" y2="56" class="lb"/>' +
+    '<line x1="42" y1="31" x2="42" y2="56" class="lb"/>' +
+    '<line x1="40" y1="32" x2="29" y2="41" class="lb"/></g>' +
+    IN_CLOCK + A1(57, 20, 57, 42),
+
+  // デッドバグ。仰向けで対角の手足を下ろす（バードドッグの四つん這いと区別）
+  deadbug: FIG.floor + HI(27, 47, 8, 4) +
+    '<circle cx="9" cy="50" r="4.8" class="hd"/><line x1="14" y1="52" x2="33" y2="52" class="bd"/>' +
+    '<g class="gh"><line x1="18" y1="50" x2="7" y2="37" class="lb"/>' +
+    '<line x1="33" y1="52" x2="54" y2="50" class="lb"/></g>' +
+    '<line x1="18" y1="50" x2="18" y2="33" class="lb"/>' +
+    '<line x1="33" y1="52" x2="39" y2="37" class="lb"/><line x1="39" y1="37" x2="48" y2="39" class="lb"/>' +
+    A1(50, 30, 57, 43),
 
   // プランク。止める種目なので矢印は出さず、一直線を点線で示す
   plank: FIG.floor + HI(32, 36, 9, 4) +
@@ -146,15 +279,8 @@ const ART = {
     '<g class="mv-swing-s og-lt"><line x1="24" y1="12" x2="31" y2="3" class="lb"/></g>' +
     '<line x1="31" y1="4" x2="30" y2="19" class="band"/>' + A1(45, 16, 45, 4),
 
-  // 腹筋ローラー。薄い図が手前、濃い図が伸びたところ
-  roller: FIG.floor + HI(27, 36, 7, 5) +
-    '<g class="gh"><circle cx="38" cy="26" r="4.8" class="hd"/><line x1="20" y1="40" x2="35" y2="29" class="bd"/>' +
-    '<line x1="35" y1="29" x2="38" y2="46" class="lb"/></g>' +
-    '<circle cx="45" cy="21" r="4.8" class="hd"/><line x1="20" y1="40" x2="41" y2="24" class="bd"/>' +
-    '<line x1="20" y1="40" x2="13" y2="54" class="lb"/><line x1="13" y1="54" x2="26" y2="54" class="lb"/>' +
-    '<g class="mv-slide"><line x1="41" y1="25" x2="50" y2="45" class="lb"/>' +
-    '<circle cx="51" cy="49" r="6" class="gear"/><line x1="44" y1="49" x2="58" y2="49" class="gear"/></g>' +
-    A2(30, 12, 54, 12),
+  roller: ROLLER,
+  'roller-slow': ROLLER + IN_CLOCK,
 
   // デッドバグ／バードドッグ。四つん這いで対角の手足を伸ばす
   bug: FIG.floor + HI(30, 36, 8, 4) +
