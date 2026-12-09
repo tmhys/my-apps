@@ -9,7 +9,8 @@
    ざっくり記録（template: 'rough'）: 雑にやった日をタップだけで残す。1日1件にまとめる。
      週の回数と部位バランスには入れるが、メニューの順番・次回の目標・自己ベスト・
      総回数のグラフには入れない（回数は目標値の仮置きなので、きっちり記録を汚さない）。
-   途中で終わった記録（partial: true）: 週の回数には数えるが、順番と次回の目標は進めない。 */
+   途中で終わった記録（partial: true）: 週の回数には数えるが、順番と次回の目標は進めない。
+   定番メニュー（settings.favoriteMenus）: 設定で選んだメニューをホーム先頭に出し、1タップで記録画面を開く。 */
 
 const STORE_KEY = 'workoutLogPwa.v1';
 
@@ -293,7 +294,7 @@ function menuLabel(id) {
 function groupOf(id) { return MENUS[id] ? MENUS[id].group : (LEGACY_LABEL[id] ? id : null); }
 
 function defaultState() {
-  return { settings: { weeklyTarget: 3, targetMinutes: 30, restSec: 60 }, sessions: [] };
+  return { settings: { weeklyTarget: 3, targetMinutes: 30, restSec: 60, favoriteMenus: [] }, sessions: [] };
 }
 function load() {
   try {
@@ -301,11 +302,18 @@ function load() {
     if (!raw) return defaultState();
     const s = JSON.parse(raw);
     if (!s || !Array.isArray(s.sessions) || !s.settings) return defaultState();
-    // 古い書き出しを読んでも落ちないよう、後から足した設定は既定で埋める。
-    if (typeof s.settings.restSec !== 'number') s.settings.restSec = 60;
+    normalizeSettings(s);
     return s;
   } catch { return defaultState(); }
 }
+// 古い書き出しを読んでも落ちないよう、後から足した設定は既定で埋める。
+function normalizeSettings(s) {
+  if (typeof s.settings.restSec !== 'number') s.settings.restSec = 60;
+  const fav = Array.isArray(s.settings.favoriteMenus) ? s.settings.favoriteMenus : [];
+  // 実在するメニューだけを、メニュー順・重複なしで残す。
+  s.settings.favoriteMenus = MENU_ORDER.filter(id => fav.includes(id));
+}
+function favoriteMenus() { return state.settings.favoriteMenus || []; }
 function save() {
   localStorage.setItem(STORE_KEY, JSON.stringify(state));
 }
@@ -576,7 +584,34 @@ document.querySelectorAll('.tabbar button').forEach(b =>
 
 /* ---------- ホーム ---------- */
 let currentMenu = null;
+/* 定番メニュー: 設定で選んだものをホーム先頭に並べ、1タップで記録画面へ。 */
+function renderFavorites() {
+  const box = document.getElementById('favorite-list');
+  box.innerHTML = '';
+  const favs = favoriteMenus();
+  if (!favs.length) {
+    box.innerHTML = '<p class="hint">まだ定番がありません。設定タブでよくやるメニューを選ぶと、ここから1タップで記録を始められます。</p>';
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = '定番メニューを選ぶ';
+    b.addEventListener('click', () => show('view-settings'));
+    box.appendChild(b);
+    return;
+  }
+  favs.forEach(id => {
+    const menu = MENUS[id];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fav-btn';
+    const name = document.createElement('span'); name.className = 'fav-name';
+    name.textContent = '★ ' + menu.label;
+    const items = document.createElement('span'); items.className = 'fav-items';
+    items.textContent = menu.items.map(k => EX[k].name).join(' / ');
+    b.append(name, items);
+    b.addEventListener('click', () => { currentMenu = id; openEditor(id); });
+    box.appendChild(b);
+  });
+}
 function renderHome() {
+  renderFavorites();
   if (!currentMenu || !MENUS[currentMenu]) currentMenu = nextMenu();
   const menu = MENUS[currentMenu];
   document.getElementById('week-count').textContent =
@@ -1516,12 +1551,35 @@ function renderSettings() {
   document.getElementById('s-weekly').value = state.settings.weeklyTarget;
   document.getElementById('s-minutes').value = state.settings.targetMinutes;
   document.getElementById('s-rest').value = state.settings.restSec;
+  renderFavoriteSettings();
   const c = obsConfig();
   document.getElementById('s-obs-url').value = c.url;
   document.getElementById('s-obs-token').value = c.token;
   renderObsStatus();
 }
 
+/* 定番メニューの選択。チェックした時点で保存する（保存ボタンの押し忘れ防止）。 */
+function renderFavoriteSettings() {
+  const box = document.getElementById('s-favorites');
+  box.innerHTML = '';
+  MENU_ORDER.forEach(id => {
+    const label = document.createElement('label');
+    label.className = 'check fav-check';
+    const input = document.createElement('input');
+    input.type = 'checkbox'; input.value = id;
+    input.checked = favoriteMenus().includes(id);
+    input.addEventListener('change', () => {
+      const set = new Set(favoriteMenus());
+      if (input.checked) set.add(id); else set.delete(id);
+      state.settings.favoriteMenus = MENU_ORDER.filter(m => set.has(m));
+      save();
+    });
+    const span = document.createElement('span');
+    span.textContent = MENUS[id].label;
+    label.append(input, span);
+    box.appendChild(label);
+  });
+}
 document.getElementById('btn-save-obs').addEventListener('click', async () => {
   const url = document.getElementById('s-obs-url').value.trim();
   const token = document.getElementById('s-obs-token').value.trim();
@@ -1578,6 +1636,7 @@ document.getElementById('f-import').addEventListener('change', e => {
       if (!data || !Array.isArray(data.sessions) || !data.settings) throw new Error('bad format');
       if (!confirm('現在のデータを、読み込んだファイルの内容で置き換えますか？')) return;
       state = data;
+      normalizeSettings(state);
       save();
       alert('読み込みました');
       show('view-home');

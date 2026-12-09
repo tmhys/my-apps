@@ -12,7 +12,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
-<link rel="stylesheet" href="./styles.css?v=33">
+<link rel="stylesheet" href="./styles.css?v=34">
 </head>
 <body>
 <!-- レストタイマー。セットを入れると自動で動き出し、残りをここに出す -->
@@ -35,6 +35,11 @@
 <main>
   <!-- ホーム -->
   <section id="view-home" class="view active">
+    <!-- 定番メニュー：設定で選んだものを1タップで記録開始 -->
+    <div class="card">
+      <h2>★ 定番メニュー</h2>
+      <div id="favorite-list"></div>
+    </div>
     <div class="card">
       <div class="card-head">
         <h2>次回のメニュー</h2>
@@ -231,6 +236,11 @@
       <button id="btn-save-settings" class="primary">設定を保存</button>
     </div>
     <div class="card">
+      <h2>★ 定番メニュー</h2>
+      <p class="hint">よくやるメニューを選ぶと、ホームの先頭に並んで1タップで記録を始められます。複数選べます。チェックした時点で保存されます。</p>
+      <div id="s-favorites"></div>
+    </div>
+    <div class="card">
       <h2>Obsidianに記録を残す</h2>
       <p class="hint">記録を保存したとき、メニューと種目をその日の日記（05_Stream）に1件として残します。習慣「💪 筋トレ」も同時に立つので、習慣管理アプリでタップし直す必要はありません。入れる値は習慣管理アプリ（habit-pwa）の設定と同じ中継のURLと合言葉です。空にすれば送信を止められます。</p>
       <label class="field">中継のURL（habit-relay）
@@ -269,6 +279,6 @@
 
 <script src="../nav.js"></script>
 <!-- ?v= は更新のたびに上げる（HTML と JS の版がずれて画面が壊れるのを防ぐ） -->
-<script src="./app.js?v=33"></script>
+<script src="./app.js?v=34"></script>
 </body>
 </html>
