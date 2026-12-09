@@ -12,7 +12,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
-<link rel="stylesheet" href="./styles.css?v=34">
+<link rel="stylesheet" href="./styles.css?v=35">
 </head>
 <body>
 <!-- レストタイマー。セットを入れると自動で動き出し、残りをここに出す -->
@@ -35,9 +35,9 @@
 <main>
   <!-- ホーム -->
   <section id="view-home" class="view active">
-    <!-- 定番メニュー：設定で選んだものを1タップで記録開始 -->
+    <!-- 定番種目：設定で選んだ種目を1タップで記録開始 -->
     <div class="card">
-      <h2>★ 定番メニュー</h2>
+      <h2>★ 定番種目</h2>
       <div id="favorite-list"></div>
     </div>
     <div class="card">
@@ -236,8 +236,8 @@
       <button id="btn-save-settings" class="primary">設定を保存</button>
     </div>
     <div class="card">
-      <h2>★ 定番メニュー</h2>
-      <p class="hint">よくやるメニューを選ぶと、ホームの先頭に並んで1タップで記録を始められます。複数選べます。チェックした時点で保存されます。</p>
+      <h2>★ 定番種目</h2>
+      <p class="hint">よくやる種目を選ぶと、ホームの先頭に並んで1タップでその種目の記録を始められます。複数選べます。チェックした時点で保存されます。</p>
       <div id="s-favorites"></div>
     </div>
     <div class="card">
@@ -279,6 +279,6 @@
 
 <script src="../nav.js"></script>
 <!-- ?v= は更新のたびに上げる（HTML と JS の版がずれて画面が壊れるのを防ぐ） -->
-<script src="./app.js?v=34"></script>
+<script src="./app.js?v=35"></script>
 </body>
 </html>

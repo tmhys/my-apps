@@ -10,7 +10,7 @@
      週の回数と部位バランスには入れるが、メニューの順番・次回の目標・自己ベスト・
      総回数のグラフには入れない（回数は目標値の仮置きなので、きっちり記録を汚さない）。
    途中で終わった記録（partial: true）: 週の回数には数えるが、順番と次回の目標は進めない。
-   定番メニュー（settings.favoriteMenus）: 設定で選んだメニューをホーム先頭に出し、1タップで記録画面を開く。 */
+   定番種目（settings.favoriteExercises）: 設定で選んだ種目をホーム先頭に出し、1タップでその種目だけの通常記録（自由）を開く。 */
 
 const STORE_KEY = 'workoutLogPwa.v1';
 
@@ -294,7 +294,7 @@ function menuLabel(id) {
 function groupOf(id) { return MENUS[id] ? MENUS[id].group : (LEGACY_LABEL[id] ? id : null); }
 
 function defaultState() {
-  return { settings: { weeklyTarget: 3, targetMinutes: 30, restSec: 60, favoriteMenus: [] }, sessions: [] };
+  return { settings: { weeklyTarget: 3, targetMinutes: 30, restSec: 60, favoriteExercises: [] }, sessions: [] };
 }
 function load() {
   try {
@@ -309,11 +309,12 @@ function load() {
 // 古い書き出しを読んでも落ちないよう、後から足した設定は既定で埋める。
 function normalizeSettings(s) {
   if (typeof s.settings.restSec !== 'number') s.settings.restSec = 60;
-  const fav = Array.isArray(s.settings.favoriteMenus) ? s.settings.favoriteMenus : [];
-  // 実在するメニューだけを、メニュー順・重複なしで残す。
-  s.settings.favoriteMenus = MENU_ORDER.filter(id => fav.includes(id));
+  delete s.settings.favoriteMenus; // 定番メニュー（誤読で一瞬だけ出た旧設定）は捨てる
+  const fav = Array.isArray(s.settings.favoriteExercises) ? s.settings.favoriteExercises : [];
+  // 実在する種目だけを、カタログ順・重複なしで残す。
+  s.settings.favoriteExercises = CATALOG.map(e => e.key).filter(k => fav.includes(k));
 }
-function favoriteMenus() { return state.settings.favoriteMenus || []; }
+function favoriteExercises() { return state.settings.favoriteExercises || []; }
 function save() {
   localStorage.setItem(STORE_KEY, JSON.stringify(state));
 }
@@ -584,29 +585,30 @@ document.querySelectorAll('.tabbar button').forEach(b =>
 
 /* ---------- ホーム ---------- */
 let currentMenu = null;
-/* 定番メニュー: 設定で選んだものをホーム先頭に並べ、1タップで記録画面へ。 */
+/* 定番種目: 設定で選んだ種目をホーム先頭に並べ、1タップでその種目の記録画面へ。 */
 function renderFavorites() {
   const box = document.getElementById('favorite-list');
   box.innerHTML = '';
-  const favs = favoriteMenus();
+  const favs = favoriteExercises();
   if (!favs.length) {
-    box.innerHTML = '<p class="hint">まだ定番がありません。設定タブでよくやるメニューを選ぶと、ここから1タップで記録を始められます。</p>';
+    box.innerHTML = '<p class="hint">まだ定番がありません。設定タブでよくやる種目を選ぶと、ここから1タップで記録を始められます。</p>';
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = '定番メニューを選ぶ';
+    b.type = 'button'; b.textContent = '定番種目を選ぶ';
     b.addEventListener('click', () => show('view-settings'));
     box.appendChild(b);
     return;
   }
-  favs.forEach(id => {
-    const menu = MENUS[id];
+  favs.forEach(key => {
+    const ex = EX[key];
+    const nt = nextTargetFor(key);
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'fav-btn';
     const name = document.createElement('span'); name.className = 'fav-name';
-    name.textContent = '★ ' + menu.label;
+    name.textContent = '★ ' + ex.name;
     const items = document.createElement('span'); items.className = 'fav-items';
-    items.textContent = menu.items.map(k => EX[k].name).join(' / ');
+    items.textContent = `${MUSCLE_LABEL[ex.muscle]} ・ 目標 ${nt.sets}セット × ${nt.target}${ex.unit === 'sec' ? '秒' : '回'}`;
     b.append(name, items);
-    b.addEventListener('click', () => { currentMenu = id; openEditor(id); });
+    b.addEventListener('click', () => openEditorExercise(key));
     box.appendChild(b);
   });
 }
@@ -700,6 +702,15 @@ function openEditor(menuId) {
   document.querySelectorAll('#f-leg button').forEach(b => b.classList.remove('on'));
   buildEditorLogs(menuId);
   show('view-editor');
+}
+/* 定番種目から開く通常記録。自由テンプレートにその種目だけ入れるので、
+   セット・回数・RPEは通常どおりで、次回目標・自己ベスト・週の回数にも数える
+   （メニューの順番は groupOf('free') が無いので動かない）。 */
+function openEditorExercise(key) {
+  openEditor('free');
+  const nt = nextTargetFor(key);
+  editorLogs = [{ key, target: nt.target, sets: Array(nt.sets).fill(nt.target), effort: '', variation: '' }];
+  renderEditorLogs();
 }
 function buildEditorLogs(menuId) {
   editorLogs = [];
@@ -1558,24 +1569,24 @@ function renderSettings() {
   renderObsStatus();
 }
 
-/* 定番メニューの選択。チェックした時点で保存する（保存ボタンの押し忘れ防止）。 */
+/* 定番種目の選択。チェックした時点で保存する（保存ボタンの押し忘れ防止）。 */
 function renderFavoriteSettings() {
   const box = document.getElementById('s-favorites');
   box.innerHTML = '';
-  MENU_ORDER.forEach(id => {
+  CATALOG.forEach(ex => {
     const label = document.createElement('label');
     label.className = 'check fav-check';
     const input = document.createElement('input');
-    input.type = 'checkbox'; input.value = id;
-    input.checked = favoriteMenus().includes(id);
+    input.type = 'checkbox'; input.value = ex.key;
+    input.checked = favoriteExercises().includes(ex.key);
     input.addEventListener('change', () => {
-      const set = new Set(favoriteMenus());
-      if (input.checked) set.add(id); else set.delete(id);
-      state.settings.favoriteMenus = MENU_ORDER.filter(m => set.has(m));
+      const set = new Set(favoriteExercises());
+      if (input.checked) set.add(ex.key); else set.delete(ex.key);
+      state.settings.favoriteExercises = CATALOG.map(e => e.key).filter(k => set.has(k));
       save();
     });
     const span = document.createElement('span');
-    span.textContent = MENUS[id].label;
+    span.textContent = `${ex.name}（${MUSCLE_LABEL[ex.muscle]}）`;
     label.append(input, span);
     box.appendChild(label);
   });
