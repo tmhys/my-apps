@@ -14,13 +14,15 @@
    - 取得した内容も localStorage に残し、次回起動時はまずそれを描いてから取り直す。
      圏外でも「何を頼まれていたか」は見られるようにするため。
 
+   ■見送りリストはサーバーが正本
+   - 「見送り」にした商品は gas 側で「却下」状態になり、一覧の dismissed レーンで
+     返ってくる。どの端末・画面で見送っても同じ一覧になる（同期）。
+     「発注待ちに戻す」「完全に削除」もサーバーに反映される。
+   - 以前この端末に残していた控え（localStorage 'shopping:dismissed'）は、
+     サーバー側に同じ行がある分はサーバー表示に置き換わる。サーバーに無い控えは
+     表示には出さず、書き出し用のバックアップとして端末に残す（消さない）。
+     gas 側が古く dismissed レーンが無いときだけ、控えを表示する。
    ■このモジュール側で足したもの（gas の画面には無い）
-   - 見送りリスト: 「見送り」にした商品は gas 側で「見送り」状態になり、どのレーン
-     にも出てこなくなる。そのままでは後から見返せないので、見送った控えをこの
-     端末の localStorage（'shopping:dismissed'）に残し、専用タブで見られるように
-     した。「発注待ちに戻す」は gas の遷移（見送り→確認済）が許可されているので、
-     既存の confirm 操作でサーバー側にも反映される。「完全に削除」はこの端末の
-     控えを消す操作（シート側の「見送り」記録自体は残る）。
    - Amazon / 楽天のリンクバッジ: 検索リンクは全商品に常時付くため、商品ページ
      への直接リンク（送られたリンク・前回と同じ・最安の商品）があるかどうかを
      バッジで区別して出す。
@@ -69,6 +71,28 @@ function configured() {
   return Boolean(s.baseUrl && s.token);
 }
 
+/**
+ * 接続設定入りの共有リンク（#setup&baseUrl=...&token=...）で開かれたら、
+ * 設定をこの端末に保存してURLから消す。# の後ろはサーバーに送られない。
+ * 妻の端末で開いてもらうための入口（gas の妻用入口ページからも来る）。
+ */
+function applySetupLink() {
+  try {
+    const hash = window.location.hash || '';
+    if (hash.indexOf('#setup') !== 0) return false;
+    const params = new URLSearchParams(hash.slice(1));
+    const baseUrl = params.get('baseUrl') || '';
+    const token = params.get('token') || '';
+    if (!/^https:\/\//i.test(baseUrl) || !token) return false;
+    write_('baseUrl', baseUrl);
+    write_('token', token);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function loadCache() {
   try {
     const raw = localStorage.getItem(STORE_PREFIX + 'cache');
@@ -87,7 +111,7 @@ function saveCache(payload) {
 }
 
 // ---------------------------------------------------------------------------
-// 見送りリスト（この端末に残す控え）
+// 見送りリスト（正本はサーバー。端末の控えは旧版からの移行・バックアップ用）
 // ---------------------------------------------------------------------------
 
 function loadDismissed() {
@@ -106,30 +130,6 @@ function saveDismissed(list) {
   } catch (e) {
     /* 書けない環境では控えが残らないだけ */
   }
-}
-
-/** 見送った商品の控えを残す。カードの描画に使う項目だけを写す。 */
-function rememberDismissed(row) {
-  if (!row || !row.id) return;
-  const snap = {
-    id: row.id,
-    item: row.item,
-    quantity: row.quantity,
-    unit: row.unit,
-    kind: row.kind,
-    brandHint: row.brandHint,
-    note: row.note,
-    rawText: row.rawText,
-    speaker: row.speaker,
-    receivedAt: row.receivedAt,
-    lastBought: row.lastBought,
-    links: row.links || [],
-    lowestUrl: row.lowestUrl || '',
-    dismissedAt: new Date().toLocaleString('ja-JP'),
-  };
-  const list = loadDismissed().filter((d) => d.id !== row.id);
-  list.unshift(snap);
-  saveDismissed(list);
 }
 
 function forgetDismissed(id) {
@@ -155,15 +155,16 @@ function laneIds() {
 }
 
 /**
- * 表示用の見送りリスト。どこかのレーンに戻っているもの（他の画面で
- * 戻された等）は控えから落とす。控えが嘘にならないようにするため。
+ * 表示用の見送りリスト。
+ * サーバーが dismissed レーンを返すならそれが正本（端末間で同期される）。
+ * 旧 gas でレーンが無いときだけ、この端末の控えを表示する。
+ * 控え自体は消さない（書き出しで取り出せるバックアップとして残す）。
  */
 function currentDismissed() {
+  const server = payload && payload.list && payload.list.dismissed;
+  if (Array.isArray(server)) return server;
   const ids = laneIds();
-  const list = loadDismissed();
-  const kept = list.filter((d) => !ids[d.id]);
-  if (kept.length !== list.length) saveDismissed(kept);
-  return kept;
+  return loadDismissed().filter((d) => !ids[d.id]);
 }
 
 /** 現在の一覧から id で1件引く。 */
@@ -446,7 +447,9 @@ function cardHtml(r) {
   if (r.stockSignal) meta.push('在庫: ' + esc(r.stockSignal));
   if (r.note) meta.push(esc(r.note));
   if (!when) meta.push(esc(r.speaker) + ' ' + esc(r.receivedAt)); // 日付が読めないときだけ従来どおり
-  if (tab === 'dismissed' && r.dismissedAt) meta.push('見送り: ' + esc(r.dismissedAt));
+  if (tab === 'dismissed' && (r.dismissedLabel || r.dismissedAt)) {
+    meta.push(esc(r.dismissedLabel || ('見送り: ' + r.dismissedAt)));
+  }
   h.push('<div class="meta">' + meta.join('<br>') + '</div>');
 
   h.push(shopBadgesHtml(r));
@@ -519,7 +522,7 @@ function render() {
     : '<div class="empty">ここは空です</div>';
 
   el('foot').textContent = tab === 'dismissed'
-    ? 'この端末で見送った控えです。「発注待ちに戻す」はサーバーにも反映されます'
+    ? '見送りリストはサーバーで同期されます（どの端末で見ても同じ一覧です）'
     : (payload && payload.updatedAt ? payload.updatedAt + ' 時点' : '');
 }
 
@@ -570,7 +573,7 @@ function scheduleRefresh() {
 }
 
 /** 押した操作で行がいまのタブから外れるか。gas の orderListAction と揃える。 */
-const LEAVES_TAB = ['order', 'confirm', 'hold', 'reject', 'done', 'register', 'merge'];
+const LEAVES_TAB = ['order', 'confirm', 'hold', 'reject', 'done', 'register', 'merge', 'purge'];
 
 /** 手元の一覧を先に直す。サーバーの答えは取り直しで上書きされる。 */
 function applyLocally(id, action, body) {
@@ -578,7 +581,16 @@ function applyLocally(id, action, body) {
   const rows = payload.list[tab];
   if (!Array.isArray(rows)) return;
   if (LEAVES_TAB.indexOf(action) !== -1) {
+    const row = rows.find((r) => r.id === id);
     payload.list[tab] = rows.filter((r) => r.id !== id);
+    // 見送りはサーバーの dismissed レーンへ移る。取り直し前でも件数が合うように。
+    if (action === 'reject' && row && Array.isArray(payload.list.dismissed)) {
+      payload.list.dismissed = [Object.assign({}, row, { dismissedLabel: '見送り 今日' })]
+        .concat(payload.list.dismissed.filter((r) => r.id !== id));
+    }
+    if ((action === 'confirm' || action === 'purge') && tab === 'dismissed') {
+      // 上で dismissed から消えている（tab が dismissed のため）。
+    }
     return;
   }
   const row = rows.find((r) => r.id === id);
@@ -638,26 +650,20 @@ async function runAction(id, act, button) {
   const buttons = card.querySelectorAll('button');
   buttons.forEach((b) => { b.disabled = true; });
 
-  // 見送りリストの中の操作。サーバーへ行くのは「戻す」だけ。
+  // 見送りリストの中の操作。どちらもサーバーに反映され、他の端末にも同期される。
   if (tab === 'dismissed') {
-    if (act === 'purge') {
-      if (!window.confirm('見送りリストから完全に削除しますか？')) {
-        buttons.forEach((b) => { b.disabled = false; });
-        return;
-      }
-      forgetDismissed(id);
-      render();
-      toast('ok', '見送りリストから削除しました');
+    if (act === 'purge' && !window.confirm('見送りリストから完全に削除しますか？')) {
+      buttons.forEach((b) => { b.disabled = false; });
       return;
     }
-    if (act === 'restore') {
+    if (act === 'restore' || act === 'purge') {
       busy++;
       try {
-        // gas の遷移表で「見送り → 確認済（発注待ち）」が許可されている。
-        const res = await apiPost({ action: 'confirm', id: id });
-        forgetDismissed(id);
+        const res = await apiPost({ action: act === 'restore' ? 'confirm' : 'purge', id: id });
+        forgetDismissed(id); // 旧版の端末控えがあれば一緒に消す
+        applyLocally(id, act === 'restore' ? 'confirm' : 'purge', {});
         render();
-        toast('ok', res.message || '発注待ちに戻しました');
+        toast('ok', res.message || (act === 'restore' ? '発注待ちに戻しました' : '見送りリストから削除しました'));
         scheduleRefresh();
       } catch (e) {
         toast('ng', e.message);
@@ -676,22 +682,8 @@ async function runAction(id, act, button) {
   const body = { action: parts[0], id: id };
   if (parts[1]) body.kind = parts[1];
 
-  if (parts[0] === 'order') {
-    // どちらも任意。必須にすると面倒でボタン自体が押されなくなる（gas の画面と同じ）。
-    // 到着予定日の表記（11/21 など）は gas 側で読み、読めなければ断ってくる。
-    const no = window.prompt('注文番号（空でもOK。Amazonの注文確定画面・メールに出ています）', '');
-    if (no === null) {
-      buttons.forEach((b) => { b.disabled = false; });
-      return;
-    }
-    const arrival = window.prompt('到着予定日（空でもOK。例: 11/21）', '');
-    if (arrival === null) {
-      buttons.forEach((b) => { b.disabled = false; });
-      return;
-    }
-    body.orderNo = no.trim();
-    body.arrivalExpected = arrival.trim();
-  }
+  // 注文番号・到着予定日は聞かない。gas 側が Amazon の注文確認メールから
+  // 自動で埋める（household-ordering/AmazonOrders.gs）。
 
   if (parts[0] === 'rename') {
     const name = window.prompt('品目名を入れてください');
@@ -705,8 +697,6 @@ async function runAction(id, act, button) {
   busy++;
   try {
     const res = await apiPost(body);
-    // 見送った控えは、手元の一覧から消す前に写しておく。
-    if (parts[0] === 'reject') rememberDismissed(findRow(id));
     applyLocally(id, parts[0], body);
     render();
     toast('ok', res.message || '更新しました');
@@ -802,6 +792,27 @@ el('test-conn').onclick = async () => {
   }
 };
 
+el('share-link').onclick = async () => {
+  const baseUrl = el('set-url').value.trim();
+  const token = el('set-token').value.trim();
+  if (!baseUrl || !token) {
+    setMsg('ng', 'URLとトークンの両方を入れてください。');
+    return;
+  }
+  // 合言葉入りのリンク。開いた端末に設定が保存される。家族以外に渡さないこと。
+  // 妻に渡すときは、トークン欄に WIFE_TOKEN を入れてからコピーすると分けて失効できる
+  // （保存ボタンを押さなければ、この端末の設定は変わらない）。
+  const link = window.location.origin + window.location.pathname +
+    '#setup&baseUrl=' + encodeURIComponent(baseUrl) +
+    '&token=' + encodeURIComponent(token);
+  try {
+    await navigator.clipboard.writeText(link);
+    setMsg('ok', '共有リンクをコピーしました。合言葉入りなので家族以外に渡さないでください。');
+  } catch (e) {
+    window.prompt('このリンクをコピーしてください（合言葉入り）', link);
+  }
+};
+
 el('save-settings').onclick = () => {
   write_('baseUrl', el('set-url').value.trim());
   write_('token', el('set-token').value.trim());
@@ -811,15 +822,19 @@ el('save-settings').onclick = () => {
   load();
 };
 
-// 見送りリストの書き出し／読み込み。このモジュールが端末に持つのは
-// 接続設定と取得キャッシュと見送りの控えだけで、書き出すのは控えのみ
-// （接続設定には合言葉が含まれるので書き出しには含めない）。
+// 見送りリストの書き出し／読み込み。正本はサーバーなので、これはバックアップ用。
+// 接続設定には合言葉が含まれるので書き出しには含めない。
 el('export-dismissed').onclick = () => {
   const data = {
     type: 'my-apps-shopping',
     version: 1,
     exportedAt: new Date().toISOString(),
-    dismissed: loadDismissed(),
+    dismissed: (() => {
+      const byId = {};
+      loadDismissed().forEach((d) => { byId[d.id] = d; });
+      currentDismissed().forEach((d) => { byId[d.id] = d; });
+      return Object.keys(byId).map((k) => byId[k]);
+    })(),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -857,4 +872,5 @@ el('import-file').addEventListener('change', async (ev) => {
   }
 });
 
+applySetupLink();
 load();
